@@ -33,3 +33,10 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Security & validation tests
+Movie job creation and lookup validate UUID v4 identifiers, keep job file paths confined inside `JOBS_DIR`, bound prompt length, allowlist job options, and hide internal pipeline exception strings from stored error payloads:
+
+```sh
+node --test backend/tests/jobValidation.test.js
+```
