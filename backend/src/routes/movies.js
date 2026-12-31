@@ -1,8 +1,13 @@
 import express from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import path from 'path';
 import { JOBS_DIR, writeJson, readJson } from '../utils/storage.js';
 import { runPipeline } from '../pipeline/pipeline.js';
+import {
+  isValidJobId,
+  resolveJobFile,
+  validateCreateJobInput,
+  sanitizePipelineError,
+} from '../utils/jobValidation.js';
 
 const router = express.Router();
 
@@ -12,17 +17,19 @@ router.get('/', async (_req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { prompt, options = {} } = req.body || {};
-  if (!prompt || typeof prompt !== 'string') {
-    return res.status(400).json({ ok: false, error: 'prompt is required' });
+  const validated = validateCreateJobInput(req.body);
+  if (!validated.ok) {
+    return res.status(400).json({ ok: false, error: validated.error });
   }
   const id = uuidv4();
-  const jobDir = path.join(JOBS_DIR, id);
-  const jobFile = path.join(jobDir, 'job.json');
+  const jobFile = resolveJobFile(JOBS_DIR, id, 'job.json');
+  if (!jobFile) {
+    return res.status(500).json({ ok: false, error: 'Failed to allocate job storage' });
+  }
   const initial = {
     id,
-    prompt,
-    options,
+    prompt: validated.prompt,
+    options: validated.options,
     status: 'queued',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -33,9 +40,10 @@ router.post('/', async (req, res) => {
 
   // Fire-and-forget pipeline
   runPipeline(id).catch(async (err) => {
+    console.error(`Pipeline failed for job ${id}:`, err);
     const failed = await readJson(jobFile, initial);
     failed.status = 'failed';
-    failed.error = err?.message || String(err);
+    failed.error = sanitizePipelineError();
     failed.updatedAt = new Date().toISOString();
     await writeJson(jobFile, failed);
   });
@@ -45,7 +53,11 @@ router.post('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
-  const job = await readJson(path.join(JOBS_DIR, id, 'job.json'));
+  if (!isValidJobId(id)) {
+    return res.status(400).json({ ok: false, error: 'invalid job id' });
+  }
+  const jobFile = resolveJobFile(JOBS_DIR, id, 'job.json');
+  const job = jobFile ? await readJson(jobFile) : null;
   if (!job) return res.status(404).json({ ok: false, error: 'not found' });
   res.json({ ok: true, job });
 });
