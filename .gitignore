@@ -5,11 +5,13 @@ dist/
 build/
 coverage/
 
-# Environment files
+# Environment files and keys
 .env
 .env.*
 !.env.example
 !.env.local.example
+*.pem
+*.key
 
 # OS and logs
 .DS_Store
