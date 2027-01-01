@@ -33,7 +33,7 @@ class TestReplaceHollyPipelineHttp(unittest.TestCase):
         self.assertEqual(handle_missed_call_summary({"caller_number": "", "intent": "hi"})[0], 422)
 
     def test_metrics_exposition(self) -> None:
-        self.assertIn("replaceholly_jobs_validated_total", render_prometheus_metrics())
+        self.assertIn("gaffer_jobs_validated_total", render_prometheus_metrics())
 
 
 if __name__ == "__main__":

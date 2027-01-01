@@ -71,9 +71,9 @@ def handle_missed_call_summary(payload: dict[str, Any]) -> tuple[int, dict[str, 
 
 def render_prometheus_metrics() -> str:
     return (
-        "# HELP replaceholly_jobs_validated_total Total media render jobs validated\n"
-        "# TYPE replaceholly_jobs_validated_total counter\n"
-        f"replaceholly_jobs_validated_total {_get_jobs()}\n"
+        "# HELP gaffer_jobs_validated_total Total media render jobs validated\n"
+        "# TYPE gaffer_jobs_validated_total counter\n"
+        f"gaffer_jobs_validated_total {_get_jobs()}\n"
     )
 
 
@@ -97,7 +97,7 @@ class ReplaceHollyHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/health":
-            self._send_json(200, {"status": "ok", "service": "replaceholly-pipeline"})
+            self._send_json(200, {"status": "ok", "service": "gaffer-pipeline"})
             return
         if self.path == "/metrics":
             self._send(200, render_prometheus_metrics().encode("utf-8"), "text/plain; version=0.0.4; charset=utf-8")

@@ -1,42 +1,17 @@
-# ReplaceHolly
+# Gaffer *(formerly `ReplaceHolly`)*
 
-A Node backend and Next.js frontend skeleton with tests and no data layer.
+Batch video job validation and processing pipeline that catches broken render configs before burning GPU credits.
 
-## What it does
-- Node backend with a src folder and its own package.json
-- Next.js frontend app under frontend/
-- Tests under tests/ for the skeleton
-- Placeholder pipeline stages in the backend code, with no real provider wired in
+> **Brand rename note:** Canonical V2 brand is **`Gaffer`** (`ReplaceHolly` → `Gaffer`).
 
-## Who it is for
-Developers who want a small two part web app skeleton to build on.
+## Architecture (Non-TS Backend Majority — `#1` Python)
+- **Pipeline Service (`pipeline/`):** Non-TS **Python 3.13** HTTP service (`/health`, `/metrics` Prometheus, `/api/jobs/validate`, `/api/calls/summarize`) with canonical UUID v4 path containment and sanitized error codes.
+- **Database & Cache:** Standalone PostgreSQL 17 (`migrations/001_jobs_and_calls.sql`) + Redis 7 (no Supabase).
+- **Legacy Node Backend (`backend/`):** Retained during transition with hardened CORS allowlist, security headers, and `jobValidation.js`.
+- **Infra & Load Testing:** Non-root `Dockerfile.pipeline`, `docker-compose.yml`, and `loadtest/k6_smoke.js`.
 
-## Status
-In development. Not deployed yet, so there is no live demo.
+## Verification
 
-## Tech stack
-Node backend and a Next.js frontend. There is no database, no auth, and no AI wiring in this repo.
-
-## Getting started
-Backend:
-
-```sh
-cd backend
-npm install
-npm run dev
-```
-
-Frontend:
-
-```sh
-cd frontend
-npm install
-npm run dev
-```
-
-## Security & validation tests
-Movie job creation and lookup validate UUID v4 identifiers, keep job file paths confined inside `JOBS_DIR`, bound prompt length, allowlist job options, and hide internal pipeline exception strings from stored error payloads:
-
-```sh
-node --test backend/tests/jobValidation.test.js
+```bash
+python3 -B -m unittest discover -s tests -v
 ```
